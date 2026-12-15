@@ -1,0 +1,22 @@
+File,Actual Category,Predicted Category,Confidence,Correct
+validation_parts/shaft_v1.stl,Shaft,Shaft,0.9,True
+validation_parts/shaft_v2.stl,Shaft,Shaft,0.9,True
+validation_parts/shaft_v3.stl,Shaft,Shaft,0.9,True
+validation_parts/stepped_shaft_v1.stl,Stepped Shaft,Stepped Shaft,0.9,True
+validation_parts/stepped_shaft_v2.stl,Stepped Shaft,Stepped Shaft,0.9,True
+validation_parts/stepped_shaft_v3.stl,Stepped Shaft,Stepped Shaft,0.9,True
+validation_parts/ring_v1.stl,Ring,Ring,0.93,True
+validation_parts/ring_v2.stl,Ring,Ring,0.93,True
+validation_parts/ring_v3.stl,Ring,Ring,0.93,True
+validation_parts/flange_v1.stl,Flange,Flange,0.93,True
+validation_parts/flange_v2.stl,Flange,Flange,0.93,True
+validation_parts/flange_v3.stl,Flange,Flange,0.93,True
+validation_parts/flat_perforated_plate_v1.stl,Flat Perforated Plate,Flat Perforated Plate,0.95,True
+validation_parts/flat_perforated_plate_v2.stl,Flat Perforated Plate,Flat Perforated Plate,0.95,True
+validation_parts/flat_perforated_plate_v3.stl,Flat Perforated Plate,Flat Perforated Plate,0.95,True
+validation_parts/coupler_v1.stl,Coupler,Coupler,0.92,True
+validation_parts/coupler_v2.stl,Coupler,Coupler,0.92,True
+validation_parts/coupler_v3.stl,Coupler,Coupler,0.92,True
+validation_parts/tapered_bearing_cone_v1.stl,Tapered Bearing Cone,Tapered Bearing Cone,0.92,True
+validation_parts/tapered_bearing_cone_v2.stl,Tapered Bearing Cone,Tapered Bearing Cone,0.92,True
+validation_parts/tapered_bearing_cone_v3.stl,Tapered Bearing Cone,Tapered Bearing Cone,0.92,True
