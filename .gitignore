@@ -1,0 +1,76 @@
+
+# =================================
+# Python Cache
+# =================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# =================================
+# Virtual Environments
+# =================================
+venv/
+.venv/
+env/
+ENV/
+
+# =================================
+# Python Packaging
+# =================================
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# =================================
+# IDEs and Editors
+# =================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# =================================
+# Operating System
+# =================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =================================
+# Generated Project Results
+# =================================
+results/
+output/
+outputs/
+
+# =================================
+# Generated Reports
+# =================================
+*.docx
+*.pptx
+*.pdf
+
+# =================================
+# Logs and Temporary Files
+# =================================
+*.log
+*.tmp
+*.bak
+
+# =================================
+# Testing and Cache
+# =================================
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# =================================
+# Environment Variables / Secrets
+# =================================
+.env
+.env.*
+!.env.example
