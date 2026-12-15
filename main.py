@@ -1,6 +1,7 @@
 
 import os
 import json
+import argparse
 from datetime import datetime
 
 from geometry import analyze_stl
@@ -13,13 +14,12 @@ from reports import (
     create_calculation_report
 )
 from presentation import create_presentation
-
 from validate_classifier import run_validation
 
 
-# ---------------------------------
-# Test STL Files
-# ---------------------------------
+# =================================
+# Demo STL Files
+# =================================
 
 TEST_FILES = [
     "test_parts/shaft.stl",
@@ -32,9 +32,9 @@ TEST_FILES = [
 ]
 
 
-# ---------------------------------
-# Evaluate Conditions
-# ---------------------------------
+# =================================
+# Evaluate Analysis Conditions
+# =================================
 
 def evaluate_conditions(features, classification):
 
@@ -77,7 +77,6 @@ def evaluate_conditions(features, classification):
     }
 
     category = classification["category"]
-
     recognized = category != "Unknown"
 
     conditions["classification_recognized"] = {
@@ -91,14 +90,11 @@ def evaluate_conditions(features, classification):
         )
 
     confidence = classification["confidence"]
-
     confidence_acceptable = confidence >= 0.70
 
     conditions["confidence_acceptable"] = {
         "value": confidence_acceptable,
-        "status": (
-            "passed" if confidence_acceptable else "failed"
-        )
+        "status": "passed" if confidence_acceptable else "failed"
     }
 
     if not confidence_acceptable:
@@ -128,9 +124,9 @@ def evaluate_conditions(features, classification):
     }
 
 
-# ---------------------------------
-# Analyze One Part
-# ---------------------------------
+# =================================
+# Analyze One STL File
+# =================================
 
 def analyze_part(file_path, output_dir):
 
@@ -166,17 +162,52 @@ def analyze_part(file_path, output_dir):
     return result
 
 
-# ---------------------------------
-# Main Project
-# ---------------------------------
+# =================================
+# Select Input Files
+# =================================
 
-def main():
+def select_input_files():
 
     print("\n================================")
     print("STL MECHANICAL PART ANALYSIS")
     print("================================")
 
-    # Create unique timestamped directory
+    print("\nSelect an option:")
+    print("1. Analyze your own STL file")
+    print("2. Run project demo with test files")
+
+    choice = input("\nEnter your choice (1 or 2): ").strip()
+
+    if choice == "1":
+
+        print("\nEnter the path of your STL file.")
+        print("Example: test_parts/shaft.stl")
+        print("You can also drag and drop the file here.")
+
+        file_path = input("\nSTL file path: ").strip()
+
+        # Remove quotation marks added by drag and drop
+        file_path = file_path.strip('"').strip("'")
+
+        if not file_path:
+            raise ValueError("No file path was entered.")
+
+        return [file_path], False
+
+    elif choice == "2":
+
+        return TEST_FILES, True
+
+    else:
+
+        raise ValueError("Invalid choice. Please select 1 or 2.")
+
+
+# =================================
+# Create Output Directory
+# =================================
+
+def create_run_directory():
 
     timestamp = datetime.now().strftime(
         "%Y%m%d_%H%M%S_%f"
@@ -187,26 +218,67 @@ def main():
         f"Run_{timestamp}"
     )
 
-    images_dir = os.path.join(run_dir, "images")
-    renders_dir = os.path.join(run_dir, "3d_images")
+    os.makedirs(
+        os.path.join(run_dir, "images"),
+        exist_ok=True
+    )
 
-    os.makedirs(images_dir, exist_ok=True)
-    os.makedirs(renders_dir, exist_ok=True)
+    os.makedirs(
+        os.path.join(run_dir, "3d_images"),
+        exist_ok=True
+    )
 
-    print("\nOutput directory:", run_dir)
+    return run_dir
+
+
+# =================================
+# Main Project
+# =================================
+
+def main(file_paths=None, run_demo=False):
+
+    if file_paths is None:
+        file_paths, run_demo = select_input_files()
+
+    if not file_paths:
+        print("\nNo STL files selected.")
+        return
+
+    # Validate input files
+
+    valid_files = []
+
+    for file_path in file_paths:
+
+        if not os.path.isfile(file_path):
+
+            print("\nFile not found:", file_path)
+            continue
+
+        if not file_path.lower().endswith(".stl"):
+
+            print("\nInvalid file format:", file_path)
+            print("Only STL files are supported.")
+            continue
+
+        valid_files.append(file_path)
+
+    if not valid_files:
+
+        print("\nNo valid STL files were provided.")
+        return
+
+    run_dir = create_run_directory()
+
+    print("\nOutput directory:", os.path.abspath(run_dir))
 
     # ---------------------------------
-    # Analyze All STL Files
+    # Analyze STL Files
     # ---------------------------------
 
     results = []
 
-    for file_path in TEST_FILES:
-
-        if not os.path.exists(file_path):
-
-            print("\nFile not found:", file_path)
-            continue
+    for file_path in valid_files:
 
         try:
 
@@ -217,34 +289,36 @@ def main():
 
             results.append(result)
 
+            print("\n--------------------------------")
+            print("File:", result["file_name"])
             print(
                 "Category:",
                 result["classification"]["category"]
             )
-
             print(
                 "Confidence:",
                 result["classification"]["confidence"]
             )
-
             print(
                 "Status:",
                 result["analysis_status"]
             )
-
             print(
                 "Warnings:",
                 len(result["warnings"])
             )
 
-            print(
-                "Part Mass:",
-                round(
-                    result["stock_analysis"]["part_mass_kg"],
-                    3
-                ),
-                "kg"
+            part_mass = result["stock_analysis"].get(
+                "part_mass_kg"
             )
+
+            if part_mass is not None:
+
+                print(
+                    "Part Mass:",
+                    round(part_mass, 3),
+                    "kg"
+                )
 
         except Exception as error:
 
@@ -257,7 +331,7 @@ def main():
         return
 
     # ---------------------------------
-    # Save JSON Results
+    # Prepare JSON Output
     # ---------------------------------
 
     output = {
@@ -291,23 +365,42 @@ def main():
     print("\nJSON created successfully!")
 
     # ---------------------------------
-    # Run Classifier Validation
+    # Validation
     # ---------------------------------
 
-    print("\nStarting classifier validation...")
+    validation_results = None
 
-    validation_results = run_validation(
-        output_dir=run_dir
-    )
+    if run_demo:
 
-    if validation_results is not None:
+        print("\nStarting classifier validation...")
 
-        print("\nValidation Accuracy:",
-              validation_results["accuracy_percent"], "%")
+        validation_results = run_validation(
+            output_dir=run_dir
+        )
+
+        if validation_results is not None:
+
+            print(
+                "\nValidation Accuracy:",
+                validation_results["accuracy_percent"],
+                "%"
+            )
+
+        else:
+
+            print(
+                "\nWARNING: Classifier validation "
+                "produced no results."
+            )
 
     else:
 
-        print("\nWARNING: Classifier validation produced no results.")
+        print(
+            "\nClassifier validation skipped."
+        )
+        print(
+            "Validation is only performed in demo mode."
+        )
 
     # ---------------------------------
     # Generate Visualizations
@@ -331,6 +424,7 @@ def main():
         output_dir=run_dir,
         validation_results=validation_results
     )
+
     create_calculation_report(
         output,
         output_dir=run_dir
@@ -346,7 +440,8 @@ def main():
         output,
         output_dir=run_dir,
         validation_results=validation_results
-    )   
+    )
+
     # ---------------------------------
     # Final Summary
     # ---------------------------------
@@ -358,6 +453,7 @@ def main():
     print("Analyzed parts:", len(results))
 
     if validation_results is not None:
+
         print(
             "Validation Accuracy:",
             validation_results["accuracy_percent"],
@@ -370,16 +466,18 @@ def main():
         )
 
     print("\nGenerated files:")
-
     print("1. features.json")
-    print("2. validation_results.csv")
-    print("3. confusion_matrix.png")
-    print("4. 01_Report.docx")
-    print("5. 02_Presentation.pptx")
-    print("6. 03_Calculation_Steps.docx")
-    print("7. images/")
-    print("8. 3d_images/")
-    print("9. validation_3d_images/")
+    print("2. 01_Report.docx")
+    print("3. 02_Presentation.pptx")
+    print("4. 03_Calculation_Steps.docx")
+    print("5. images/")
+    print("6. 3d_images/")
+
+    if run_demo:
+
+        print("7. validation_results.csv")
+        print("8. confusion_matrix.png")
+        print("9. validation_3d_images/")
 
     print("\nAll outputs saved in:")
     print(os.path.abspath(run_dir))
@@ -387,10 +485,61 @@ def main():
     print("\n================================")
 
 
-# ---------------------------------
-# Run
-# ---------------------------------
+# =================================
+# Command Line Entry Point
+# =================================
 
 if __name__ == "__main__":
 
-    main()
+    parser = argparse.ArgumentParser(
+        description="STL Mechanical Part Analysis"
+    )
+
+    parser.add_argument(
+        "files",
+        nargs="*",
+        help="Path to one or more STL files"
+    )
+
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Run the project using the built-in test files"
+    )
+
+    args = parser.parse_args()
+
+    try:
+
+        if args.demo and args.files:
+
+            parser.error(
+                "Do not provide STL files together with --demo."
+            )
+
+        if args.demo:
+
+            main(
+                file_paths=TEST_FILES,
+                run_demo=True
+            )
+
+        elif args.files:
+
+            main(
+                file_paths=args.files,
+                run_demo=False
+            )
+
+        else:
+
+            main()
+
+    except KeyboardInterrupt:
+
+        print("\n\nOperation cancelled by user.")
+
+    except Exception as error:
+
+        print("\nPROJECT ERROR:")
+        print(error)
